@@ -14,6 +14,7 @@ use App\Traits\Approvable;
 use App\Traits\Blameable;
 use App\Traits\HasEncryptedRouteKey;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -90,6 +91,22 @@ class Pengadaan extends Model
         static::restoring(function (Pengadaan $pengadaan) {
             $pengadaan->deleted_spk_marker = '0';
         });
+    }
+
+    /**
+     * Normalisasi nomor pesanan/SPK: trim + uppercase, string kosong -> null.
+     * Wajib null (bukan '') karena unique index (no_pesanan_spk,
+     * deleted_spk_marker) memperlakukan '' sebagai nilai — dua record
+     * ber-SPK '' akan bentrok (SQLSTATE 23505).
+     */
+    protected function noPesananSpk(): Attribute
+    {
+        return Attribute::set(fn ($value) => ($v = trim((string) $value)) === '' ? null : strtoupper($v));
+    }
+
+    protected function noWbs(): Attribute
+    {
+        return Attribute::set(fn ($value) => ($v = trim((string) $value)) === '' ? null : strtoupper($v));
     }
 
     public function getActivitylogOptions(): LogOptions

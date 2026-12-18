@@ -420,6 +420,12 @@ class PengadaanForm extends Component
 
     public function save(PengadaanService $service, FileStorageService $fileStorage)
     {
+        // Normalisasi string kosong -> null sebelum validasi: unique rule pada
+        // no_pesanan_spk tidak boleh membandingkan '' (bentrok dengan baris ''
+        // lain di index komposit), dan kolom date menolak ''.
+        $this->no_pesanan_spk = ($spk = trim((string) $this->no_pesanan_spk)) === '' ? null : $spk;
+        $this->tanggal_pesanan_spk = $this->tanggal_pesanan_spk === '' ? null : $this->tanggal_pesanan_spk;
+
         try {
             $this->validate();
         } catch (ValidationException $e) {

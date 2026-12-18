@@ -442,6 +442,35 @@ class PengadaanManagementTest extends TestCase
         $this->assertSoftDeleted('pengadaans', ['id' => $pengadaan->id]);
     }
 
+    public function test_user_can_clear_spk_number_on_edit(): void
+    {
+        $user = $this->actingUserWithPermissions(['pengadaan_view', 'pengadaan_update']);
+        $pengadaanA = Pengadaan::factory()->create(['no_pesanan_spk' => 'SPK-CLEAR-A']);
+        $pengadaanB = Pengadaan::factory()->create(['no_pesanan_spk' => 'SPK-CLEAR-B']);
+
+        $this->actingAs($user);
+
+        $items = [['id' => null, 'nama_item' => 'Item Uji', 'kategori_item_id' => null, 'qty' => 1, 'satuan_id' => Satuan::factory()->create()->id, 'harga_satuan' => '1000']];
+
+        Livewire::test(PengadaanForm::class, ['pengadaan' => $pengadaanA])
+            ->set('no_pesanan_spk', '')
+            ->set('items', $items)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertNull($pengadaanA->fresh()->no_pesanan_spk);
+
+        // Record kedua yang juga dikosongkan tidak boleh bentrok unique index
+        Livewire::test(PengadaanForm::class, ['pengadaan' => $pengadaanB])
+            ->set('no_pesanan_spk', '')
+            ->set('items', $items)
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertNull($pengadaanB->fresh()->no_pesanan_spk);
+        $this->assertDatabaseMissing('pengadaans', ['no_pesanan_spk' => '']);
+    }
+
     public function test_deleted_pengadaan_spk_number_can_be_reused(): void
     {
         $pengadaan = Pengadaan::factory()->create(['no_pesanan_spk' => 'SPK-REUSE-1']);
